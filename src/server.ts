@@ -1,9 +1,12 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
+import { ECOSYSTEMS } from './sources/registries.js';
 import { checkAdvisory, formatAdvisoryCheck } from './tools/checkAdvisory.js';
+import { formatPackageVersions, packageVersions } from './tools/packageVersions.js';
+import { formatVersionAffected, versionAffected } from './tools/versionAffected.js';
 import type { Context } from './types.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 const sourceSchema = z.object({
   source: z.enum(['osv', 'github', 'nvd']),
@@ -57,6 +60,96 @@ export function createServer(ctx: Context = defaultContext()): McpServer {
     async ({ id }) => {
       const result = await checkAdvisory(ctx, id);
       return { content: [{ type: 'text', text: formatAdvisoryCheck(result) }], structuredContent: { ...result } };
+    },
+  );
+
+  const ecosystem = z.enum(ECOSYSTEMS).describe('Package registry: packagist (PHP/Composer), npm (JavaScript) or pypi (Python)');
+  const release = z.object({
+    version: z.string(),
+    date: z.string().optional(),
+    prerelease: z.boolean(),
+    yanked: z.boolean().optional(),
+  });
+
+  server.registerTool(
+    'package_versions',
+    {
+      title: 'Look up real package versions',
+      description:
+        'Get real release versions and dates for a package from Packagist, npm or PyPI. ' +
+        'Pass "version" to check that an exact version exists (and when it was released), or "prefix" (e.g. "13." or "16.5") to list one release line. ' +
+        'Use it before writing a version number, "latest version" or release date into text.',
+      inputSchema: z.object({
+        ecosystem,
+        name: z.string().describe('Package name, e.g. laravel/framework, next, @modelcontextprotocol/server, fastapi'),
+        version: z.string().optional().describe('Exact version to check, e.g. 13.45.0 (a leading "v" is ignored)'),
+        prefix: z.string().optional().describe('Only list versions starting with this, e.g. "12." or "16.5"'),
+        limit: z.number().int().min(1).max(50).optional().describe('How many recent releases to list (default 10)'),
+        includePrereleases: z.boolean().optional().describe('Also list alpha/beta/RC/canary releases (default false)'),
+      }),
+      outputSchema: z.object({
+        ecosystem: z.enum(ECOSYSTEMS),
+        name: z.string(),
+        found: z.boolean().nullable(),
+        url: z.string().optional(),
+        checkedAt: z.string(),
+        latest: z.string().optional(),
+        latestStable: z.string().optional(),
+        totalReleases: z.number().optional(),
+        recent: z.array(release).optional(),
+        recentIncludesPrereleases: z.boolean().optional(),
+        requested: z
+          .object({ version: z.string(), exists: z.boolean(), date: z.string().optional(), prerelease: z.boolean().optional(), yanked: z.boolean().optional() })
+          .optional(),
+        error: z.string().optional(),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async (input) => {
+      const result = await packageVersions(ctx, input);
+      return { content: [{ type: 'text', text: formatPackageVersions(result) }], structuredContent: { ...result } };
+    },
+  );
+
+  server.registerTool(
+    'is_version_affected',
+    {
+      title: 'Check if a package version is affected',
+      description:
+        'List the known security advisories (from OSV.dev) that affect one exact version of a Packagist, npm or PyPI package, with fixed versions. ' +
+        'Pass "advisory" (CVE or GHSA ID) to get a yes/no for that one advisory. ' +
+        'Use it before claiming that a version is or is not vulnerable, or which version fixes an issue.',
+      inputSchema: z.object({
+        ecosystem,
+        name: z.string().describe('Package name, e.g. laravel/framework'),
+        version: z.string().describe('Exact version, e.g. 13.40.0'),
+        advisory: z.string().optional().describe('Optional CVE or GHSA ID to check specifically'),
+      }),
+      outputSchema: z.object({
+        ecosystem: z.enum(ECOSYSTEMS),
+        name: z.string(),
+        version: z.string(),
+        checkedAt: z.string(),
+        ok: z.boolean(),
+        advisories: z.array(
+          z.object({
+            id: z.string(),
+            aliases: z.array(z.string()),
+            summary: z.string().optional(),
+            severity: z.string().optional(),
+            published: z.string().optional(),
+            url: z.string(),
+            ranges: z.array(z.object({ package: z.string(), ecosystem: z.string(), range: z.string(), fixed: z.array(z.string()) })),
+          }),
+        ),
+        advisory: z.object({ id: z.string(), affected: z.boolean() }).optional(),
+        error: z.string().optional(),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async (input) => {
+      const result = await versionAffected(ctx, input);
+      return { content: [{ type: 'text', text: formatVersionAffected(result) }], structuredContent: { ...result } };
     },
   );
 

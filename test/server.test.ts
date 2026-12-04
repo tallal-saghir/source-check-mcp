@@ -20,11 +20,11 @@ let close: (() => Promise<void>) | undefined;
 afterEach(async () => { await close?.(); close = undefined; });
 
 describe('MCP server', () => {
-  it('lists check_advisory as a read-only tool', async () => {
+  it('lists all tools as read-only', async () => {
     const c = await connect(); close = c.close;
     const { tools } = await c.client.listTools();
-    const tool = tools.find((t) => t.name === 'check_advisory');
-    expect(tool?.annotations?.readOnlyHint).toBe(true);
+    expect(tools.map((t) => t.name).sort()).toEqual(['check_advisory', 'is_version_affected', 'package_versions']);
+    expect(tools.every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
   });
 
   it('returns structured and text results', async () => {

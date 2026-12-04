@@ -8,7 +8,7 @@ MCP server (TypeScript, MCP TS SDK v2: `@modelcontextprotocol/server`) that chec
 - Live smoke test: build, then `npx @modelcontextprotocol/inspector node dist/index.js`
 
 ## Layout
-- `src/sources/*`: one file per upstream API (OSV, GitHub Advisory Database, NVD; later Packagist/npm/PyPI). Each returns a `SourceResult` and never throws: `found: true | false | null` (null = could not be reached, with `error`).
+- `src/sources/*`: upstream APIs (OSV, GitHub Advisory Database, NVD; `registries.ts` = Packagist, npm, PyPI). Each returns a `SourceResult` and never throws: `found: true | false | null` (null = could not be reached, with `error`).
 - `src/tools/*`: tool logic as plain functions taking a `Context` (injected `fetch`, tokens, clock) so tests need no network.
 - `src/server.ts`: registers tools (zod input + output schemas). `src/index.ts`: stdio entry.
 

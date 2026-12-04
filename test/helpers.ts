@@ -5,14 +5,15 @@ import type { Context, Fetcher } from '../src/types.js';
 const FIXTURES = join(import.meta.dirname, 'fixtures');
 export const fixture = (name: string) => readFileSync(join(FIXTURES, name), 'utf8');
 
-type Route = { match: (url: string) => boolean; status: number; body: string };
+type Route = { match: (url: string, body?: string) => boolean; status: number; body: string };
 
 /** A fetch that answers from recorded API responses and fails loudly on anything unexpected. */
 export function fixtureFetch(routes: Route[]): Fetcher & { calls: string[] } {
   const calls: string[] = [];
-  const fn = (async (input: string) => {
+  const fn = (async (input: string, init?: RequestInit) => {
     calls.push(input);
-    const route = routes.find((r) => r.match(input));
+    const reqBody = typeof init?.body === 'string' ? init.body : undefined;
+    const route = routes.find((r) => r.match(input, reqBody));
     if (!route) throw new Error(`Unexpected request in test: ${input}`);
     return new Response(route.body, { status: route.status, headers: { 'content-type': 'application/json' } });
   }) as Fetcher & { calls: string[] };
@@ -20,8 +21,8 @@ export function fixtureFetch(routes: Route[]): Fetcher & { calls: string[] } {
   return fn;
 }
 
-export const route = (urlPart: string, file: string | null, status = 200): Route => ({
-  match: (url) => url.includes(urlPart),
+export const route = (urlPart: string, file: string | null, status = 200, bodyPart?: string): Route => ({
+  match: (url, body) => url.includes(urlPart) && (!bodyPart || (body ?? '').includes(bodyPart)),
   status,
   body: file === null ? '' : fixture(file),
 });

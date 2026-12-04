@@ -4,7 +4,9 @@ An MCP server that checks security facts against primary sources **before** an A
 
 Ask it about a CVE or GitHub advisory ID and it asks OSV.dev, the GitHub Advisory Database and NVD at the same time. It returns what each one says (severity, publish date, affected and fixed versions) with a link you can open, and flags where they disagree.
 
-> Status: early (v0.1). `check_advisory` works. Package version lookups (Packagist, npm, PyPI) and a whole-draft checker are next.
+It also checks version numbers against the package registries themselves (Packagist, npm, PyPI), and tells you which advisories affect one exact version of a package.
+
+> Status: early (v0.2). Three tools work: `check_advisory`, `package_versions` and `is_version_affected`. A whole-draft checker is next.
 
 ## Why I built it
 
@@ -44,10 +46,33 @@ until a source has it.
 | Tool | What it checks | Sources |
 |---|---|---|
 | `check_advisory(id)` | Does this CVE / GHSA exist? Severity, publish date, affected and fixed versions, disagreements between sources | OSV.dev, GitHub Advisory Database, NVD |
+| `package_versions(ecosystem, name, version?, prefix?)` | Real release versions and dates. Does version X exist? What is the latest stable release? What shipped on the 12.x line? | Packagist, npm, PyPI |
+| `is_version_affected(ecosystem, name, version, advisory?)` | Which known advisories affect this exact version, and which versions fix them. Optional yes/no for one CVE or GHSA | OSV.dev |
 
-Verdicts: `confirmed` (at least one source has it), `not_found` (every source answered and none has it), `unknown` (nothing confirmed it and at least one source could not be reached).
+`check_advisory` verdicts: `confirmed` (at least one source has it), `not_found` (every source answered and none has it), `unknown` (nothing confirmed it and at least one source could not be reached).
 
-Planned: `package_versions` (real release versions and dates from Packagist, npm, PyPI), `is_version_affected`, and `check_claims` (pull every CVE ID and version out of a draft and check each one).
+Every tool separates "the registry says no" from "the registry could not be reached", and never turns a failed lookup into an answer.
+
+Planned: `check_claims` (pull every CVE ID and version number out of a draft and check each one).
+
+### More examples
+
+```
+> package_versions { ecosystem: "npm", name: "next", version: "16.5.1" }
+npm next <https://www.npmjs.com/package/next>
+Latest: 16.5.0. 4072 releases in total.
+Version 16.5.1: DOES NOT EXIST on the registry.
+
+> is_version_affected { ecosystem: "packagist", name: "laravel/framework", version: "12.70.0", advisory: "CVE-2026-142644" }
+packagist laravel/framework 12.70.0 (OSV.dev)
+CVE-2026-142644: AFFECTS this version.
+19 advisories affect this version:
+- GHSA-c25c-x5r7-2v5m / CVE-2026-142610 [high]: Laravel: Numeric validation can exhaust resources via extreme exponent input (fixed in 12.74.0, 13.44.1)
+- GHSA-h84h-g58v-xg2h / CVE-2026-142644 [moderate]: Laravel: Quadratic regex backtracking in the decimal validation rule can cause denial of service (fixed in 13.43.0, 12.73.0)
+...
+```
+
+Note: npm only publishes release dates in a package's full metadata document, which is large for big packages (about 30 MB for `next`), so npm lookups for those can take a few seconds.
 
 ## Install
 
@@ -89,7 +114,7 @@ npm run build
 npx @modelcontextprotocol/inspector node dist/index.js   # try it by hand
 ```
 
-Tests cover the cases that matter: all sources agree, one source lags behind the others, no source has the ID, and a source is down.
+Tests cover the cases that matter: all sources agree, one source lags behind the others, no source has the ID, a version that does not exist, a patched version, OSV pagination, and a source that is down.
 
 ## License
 
