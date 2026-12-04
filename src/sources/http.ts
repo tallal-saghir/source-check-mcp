@@ -16,6 +16,12 @@ export async function getJson<T>(
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (res.status === 404) throw new NotFound(`404 from ${url}`);
+  if ((res.status === 403 || res.status === 429) && res.headers.get('x-ratelimit-remaining') === '0') {
+    const reset = Number(res.headers.get('x-ratelimit-reset'));
+    const when = reset ? ` until ${new Date(reset * 1000).toISOString().slice(11, 16)} UTC` : '';
+    throw new Error(`rate limit reached${when}`);
+  }
+  if (res.status === 429) throw new Error('rate limit reached (HTTP 429)');
   if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
   return (await res.json()) as T;
 }

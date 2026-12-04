@@ -1,6 +1,6 @@
 {
   "name": "source-check-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "main": "dist/server.js",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -35,6 +35,7 @@
     "source-check-mcp": "dist/index.js"
   },
   "files": [
+    "CHANGELOG.md",
     "dist"
   ],
   "engines": {

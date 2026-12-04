@@ -48,6 +48,8 @@ export async function lookupGithub(ctx: Context, id: string): Promise<SourceResu
     return toResult(list[0]!);
   } catch (err) {
     if (err instanceof NotFound) return { source: 'github', found: false, url: searchUrl };
-    return { source: 'github', found: null, url: searchUrl, error: errorMessage(err) };
+    const msg = errorMessage(err);
+    const hint = msg.startsWith('rate limit') && !ctx.githubToken ? '; set GITHUB_TOKEN for 5,000 requests an hour' : '';
+    return { source: 'github', found: null, url: searchUrl, error: msg + hint };
   }
 }

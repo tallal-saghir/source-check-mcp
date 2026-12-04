@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.3.0 (2026-12-04)
+- New `check_claims`: fact-checks a whole draft (advisory IDs, stated severities, stated fixed versions, package versions).
+- GitHub rate limits are reported as such, with a hint to set `GITHUB_TOKEN`.
+- Demo GIF in the README.
+
+## 0.2.0 (2026-12-04)
+- New `package_versions` (Packagist, npm, PyPI) and `is_version_affected` (OSV).
+
+## 0.1.0 (2026-12-04)
+- `check_advisory`: checks a CVE or GHSA ID against OSV.dev, the GitHub Advisory Database and NVD.

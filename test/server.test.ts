@@ -23,7 +23,7 @@ describe('MCP server', () => {
   it('lists all tools as read-only', async () => {
     const c = await connect(); close = c.close;
     const { tools } = await c.client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['check_advisory', 'is_version_affected', 'package_versions']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['check_advisory', 'check_claims', 'is_version_affected', 'package_versions']);
     expect(tools.every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
   });
 

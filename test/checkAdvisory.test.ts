@@ -78,3 +78,22 @@ describe('checkAdvisory', () => {
     await expect(checkAdvisory(ctxWith(fixtureFetch([])), 'not-a-cve')).rejects.toThrow(/not a CVE ID/);
   });
 });
+
+describe('rate limits', () => {
+  it('explains a GitHub rate limit and suggests GITHUB_TOKEN', async () => {
+    const limited = {
+      match: (url: string) => url.includes('api.github.com'),
+      status: 403,
+      body: '{"message":"API rate limit exceeded"}',
+    };
+    const fetch = async (url: string) => {
+      if (limited.match(url)) {
+        return new Response(limited.body, { status: 403, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1796405852' } });
+      }
+      return fixtureFetch(laravelCveRoutes)(url);
+    };
+    const r = await checkAdvisory(ctxWith(fetch), 'CVE-2026-142644');
+    expect(r.verdict).toBe('confirmed');
+    expect(r.sources.find((s) => s.source === 'github')!.error).toMatch(/rate limit reached until \d\d:\d\d UTC; set GITHUB_TOKEN/);
+  });
+});

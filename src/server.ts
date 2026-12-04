@@ -2,11 +2,12 @@ import { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import { ECOSYSTEMS } from './sources/registries.js';
 import { checkAdvisory, formatAdvisoryCheck } from './tools/checkAdvisory.js';
+import { checkClaims, formatCheckClaims } from './tools/checkClaims.js';
 import { formatPackageVersions, packageVersions } from './tools/packageVersions.js';
 import { formatVersionAffected, versionAffected } from './tools/versionAffected.js';
 import type { Context } from './types.js';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 const sourceSchema = z.object({
   source: z.enum(['osv', 'github', 'nvd']),
@@ -150,6 +151,38 @@ export function createServer(ctx: Context = defaultContext()): McpServer {
     async (input) => {
       const result = await versionAffected(ctx, input);
       return { content: [{ type: 'text', text: formatVersionAffected(result) }], structuredContent: { ...result } };
+    },
+  );
+
+  server.registerTool(
+    'check_claims',
+    {
+      title: 'Fact-check a draft',
+      description:
+        'Paste a draft (blog post, release notes, audit report, PR description). Finds every CVE/GHSA ID and every version number of a known package ' +
+        '(Laravel, Next.js, React, Vue, FastAPI, Django and others, or explicit forms like vendor/name 1.2.3, name@1.2.3, name==1.2.3) and checks each one: ' +
+        'does the advisory exist, is the stated severity right, are the stated "fixed in" versions right, does the version exist. ' +
+        'Problems are listed first. Run it before publishing anything an AI helped write.',
+      inputSchema: z.object({ text: z.string().min(1).max(100_000).describe('The draft text to check') }),
+      outputSchema: z.object({
+        checkedAt: z.string(),
+        summary: z.object({ verified: z.number(), not_found: z.number(), mismatch: z.number(), unknown: z.number() }),
+        claims: z.array(
+          z.object({
+            claim: z.string(),
+            status: z.enum(['verified', 'not_found', 'mismatch', 'unknown']),
+            detail: z.string(),
+            sentence: z.string(),
+            sources: z.array(z.string()),
+          }),
+        ),
+        skipped: z.array(z.string()),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ text }) => {
+      const result = await checkClaims(ctx, text);
+      return { content: [{ type: 'text', text: formatCheckClaims(result) }], structuredContent: { ...result } };
     },
   );
 

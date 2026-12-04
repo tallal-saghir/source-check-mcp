@@ -4,9 +4,11 @@ An MCP server that checks security facts against primary sources **before** an A
 
 Ask it about a CVE or GitHub advisory ID and it asks OSV.dev, the GitHub Advisory Database and NVD at the same time. It returns what each one says (severity, publish date, affected and fixed versions) with a link you can open, and flags where they disagree.
 
-It also checks version numbers against the package registries themselves (Packagist, npm, PyPI), and tells you which advisories affect one exact version of a package.
+It also checks version numbers against the package registries themselves (Packagist, npm, PyPI), tells you which advisories affect one exact version of a package, and can fact-check a whole draft in one call.
 
-> Status: early (v0.2). Three tools work: `check_advisory`, `package_versions` and `is_version_affected`. A whole-draft checker is next.
+![check_claims catching a wrong severity, a wrong fixed version, an unknown CVE and a version that does not exist](docs/check-claims-demo.gif)
+
+> Status: v0.3, early but working. Four read-only tools, no API keys needed.
 
 ## Why I built it
 
@@ -48,12 +50,15 @@ until a source has it.
 | `check_advisory(id)` | Does this CVE / GHSA exist? Severity, publish date, affected and fixed versions, disagreements between sources | OSV.dev, GitHub Advisory Database, NVD |
 | `package_versions(ecosystem, name, version?, prefix?)` | Real release versions and dates. Does version X exist? What is the latest stable release? What shipped on the 12.x line? | Packagist, npm, PyPI |
 | `is_version_affected(ecosystem, name, version, advisory?)` | Which known advisories affect this exact version, and which versions fix them. Optional yes/no for one CVE or GHSA | OSV.dev |
+| `check_claims(text)` | Fact-checks a whole draft: every CVE/GHSA ID, the severity and "fixed in" versions written next to it, and every version number of a known package. Problems first | All of the above |
 
 `check_advisory` verdicts: `confirmed` (at least one source has it), `not_found` (every source answered and none has it), `unknown` (nothing confirmed it and at least one source could not be reached).
 
 Every tool separates "the registry says no" from "the registry could not be reached", and never turns a failed lookup into an answer.
 
-Planned: `check_claims` (pull every CVE ID and version number out of a draft and check each one).
+`check_claims` reads versions in two ways: explicit forms anywhere (`laravel/framework 12.75.0`, `next@16.5.0`, `fastapi==0.165.1`), and product names in a sentence that names exactly one product (Laravel, Livewire, Symfony, Next.js, React, Vue, Nuxt, Express, TypeScript, FastAPI, Django, Flask, OpenCV). Severity and "fixed in" versions are only read from a sentence that names exactly one advisory, so it does not guess which claim belongs to which ID.
+
+Tested on a real post: [this article](https://tallalsaghir.com/nextjs-laravel-security-december-2026/) gives 11 checkable claims (three CVEs with severities and fixed versions, plus Laravel and Next.js versions), and all 11 come back verified.
 
 ### More examples
 
@@ -103,7 +108,7 @@ claude mcp add source-check -- node /path/to/source-check-mcp/dist/index.js
 }
 ```
 
-Optional environment variables: `GITHUB_TOKEN` (higher GitHub API rate limit) and `NVD_API_KEY` (higher NVD rate limit). Neither is required.
+Optional environment variables: `GITHUB_TOKEN` and `NVD_API_KEY`. Neither is required, but without a token GitHub allows only 60 requests an hour; when that runs out, results say so and the other sources still answer.
 
 ## Development
 
@@ -114,7 +119,7 @@ npm run build
 npx @modelcontextprotocol/inspector node dist/index.js   # try it by hand
 ```
 
-Tests cover the cases that matter: all sources agree, one source lags behind the others, no source has the ID, a version that does not exist, a patched version, OSV pagination, and a source that is down.
+Tests cover the cases that matter: all sources agree, one source lags behind the others, no source has the ID, a version that does not exist, a patched version, OSV pagination, rate limits, a source that is down, and a deliberately wrong draft.
 
 ## License
 
