@@ -1,0 +1,113 @@
+{
+  "ghsa_id": "GHSA-h84h-g58v-xg2h",
+  "cve_id": "CVE-2026-142644",
+  "url": "https://api.github.com/advisories/GHSA-h84h-g58v-xg2h",
+  "html_url": "https://github.com/advisories/GHSA-h84h-g58v-xg2h",
+  "summary": "Laravel: Quadratic regex backtracking in the decimal validation rule can cause denial of service",
+  "description": "### Impact\n\nThe `decimal` validation rule counts decimal places with a regular expression that backtracks quadratically on certain input. A very long run of digits followed by an exponent (for example, a value ending in `e5`) passes the rule's `is_numeric()` check and then forces excessive regex backtracking before the match fails. Any application that validates a request field with the `decimal` rule is affected, with no non-default configuration. A single large request can consume several seconds of worker CPU, so a low rate of such requests can exhaust the PHP worker pool and cause denial of service.\n\n### Patches\n\nThe fix makes the regular expression's quantifiers possessive, which removes the backtracking without changing validation results. Fixes have been proposed for the 13.x and 12.x branches in https://github.com/laravel/framework/pull/62420 and https://github.com/laravel/framework/pull/62421.\n\n### Workarounds\n\nUse the `bail` rule and order a size-limiting rule such as `max` or `digits_between` before `decimal`, so oversized values are rejected before the `decimal` rule runs.",
+  "type": "reviewed",
+  "severity": "medium",
+  "repository_advisory_url": "https://api.github.com/repos/laravel/framework/security-advisories/GHSA-h84h-g58v-xg2h",
+  "source_code_location": "https://github.com/laravel/framework",
+  "identifiers": [
+    {
+      "value": "GHSA-h84h-g58v-xg2h",
+      "type": "GHSA"
+    },
+    {
+      "value": "CVE-2026-142644",
+      "type": "CVE"
+    }
+  ],
+  "references": [
+    "https://github.com/laravel/framework/security/advisories/GHSA-h84h-g58v-xg2h",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-142644",
+    "https://github.com/laravel/framework/pull/62420",
+    "https://github.com/laravel/framework/pull/62421",
+    "https://github.com/laravel/framework/commit/77eafa57acd2e5a9fb70d9d8f9a0619c81acc9e3",
+    "https://github.com/laravel/framework/commit/aeaf7f9bddb349acb0532da1d4b5788080388ba1",
+    "https://github.com/laravel/framework/releases/tag/v12.73.0",
+    "https://github.com/laravel/framework/releases/tag/v13.43.0",
+    "https://github.com/advisories/GHSA-h84h-g58v-xg2h"
+  ],
+  "published_at": "2026-12-03T21:08:03Z",
+  "updated_at": "2026-12-03T21:09:21Z",
+  "github_reviewed_at": "2026-12-03T21:08:03Z",
+  "nvd_published_at": "2026-12-02T23:18:43Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+    {
+      "package": {
+        "ecosystem": "composer",
+        "name": "laravel/framework"
+      },
+      "vulnerable_version_range": ">= 13.0.0, < 13.43.0",
+      "first_patched_version": "13.43.0",
+      "vulnerable_functions": [
+
+      ]
+    },
+    {
+      "package": {
+        "ecosystem": "composer",
+        "name": "laravel/framework"
+      },
+      "vulnerable_version_range": "< 12.73.0",
+      "first_patched_version": "12.73.0",
+      "vulnerable_functions": [
+
+      ]
+    }
+  ],
+  "cvss_severities": {
+    "cvss_v3": {
+      "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+      "score": 5.3
+    },
+    "cvss_v4": {
+      "vector_string": null,
+      "score": 0.0
+    }
+  },
+  "cwes": [
+    {
+      "cwe_id": "CWE-1333",
+      "name": "Inefficient Regular Expression Complexity"
+    }
+  ],
+  "credits": [
+    {
+      "user": {
+        "login": "SounLabs",
+        "id": 159518213,
+        "node_id": "U_kgDOCYIOBQ",
+        "avatar_url": "https://avatars.githubusercontent.com/u/159518213?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/SounLabs",
+        "html_url": "https://github.com/SounLabs",
+        "followers_url": "https://api.github.com/users/SounLabs/followers",
+        "following_url": "https://api.github.com/users/SounLabs/following{/other_user}",
+        "gists_url": "https://api.github.com/users/SounLabs/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/SounLabs/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/SounLabs/subscriptions",
+        "organizations_url": "https://api.github.com/users/SounLabs/orgs",
+        "repos_url": "https://api.github.com/users/SounLabs/repos",
+        "events_url": "https://api.github.com/users/SounLabs/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/SounLabs/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "type": "reporter"
+    }
+  ],
+  "comments": 2,
+  "cvss": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+    "score": 5.3
+  },
+  "epss": {
+    "percentage": 0.0059,
+    "percentile": 0.49672
+  }
+}

@@ -1,0 +1,38 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Context, Fetcher } from '../src/types.js';
+
+const FIXTURES = join(import.meta.dirname, 'fixtures');
+export const fixture = (name: string) => readFileSync(join(FIXTURES, name), 'utf8');
+
+type Route = { match: (url: string) => boolean; status: number; body: string };
+
+/** A fetch that answers from recorded API responses and fails loudly on anything unexpected. */
+export function fixtureFetch(routes: Route[]): Fetcher & { calls: string[] } {
+  const calls: string[] = [];
+  const fn = (async (input: string) => {
+    calls.push(input);
+    const route = routes.find((r) => r.match(input));
+    if (!route) throw new Error(`Unexpected request in test: ${input}`);
+    return new Response(route.body, { status: route.status, headers: { 'content-type': 'application/json' } });
+  }) as Fetcher & { calls: string[] };
+  fn.calls = calls;
+  return fn;
+}
+
+export const route = (urlPart: string, file: string | null, status = 200): Route => ({
+  match: (url) => url.includes(urlPart),
+  status,
+  body: file === null ? '' : fixture(file),
+});
+
+export const ctxWith = (fetch: Fetcher): Context => ({ fetch, now: () => new Date('2026-12-04T12:00:00Z') });
+
+/** Recorded responses for CVE-2026-142644 (Laravel decimal-rule ReDoS) as of 2026-12-04. */
+export const laravelCveRoutes = [
+  route('api.osv.dev/v1/vulns/CVE-2026-142644', 'osv-CVE-2026-142644.json'),
+  route('api.osv.dev/v1/vulns/GHSA-h84h-g58v-xg2h', 'osv-GHSA-h84h-g58v-xg2h.json'),
+  route('api.github.com/advisories?cve_id=CVE-2026-142644', 'ghsa-cve-CVE-2026-142644.json'),
+  route('api.github.com/advisories/GHSA-h84h-g58v-xg2h', 'ghsa-GHSA-h84h-g58v-xg2h.json'),
+  route('services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-142644', 'nvd-CVE-2026-142644.json'),
+];
