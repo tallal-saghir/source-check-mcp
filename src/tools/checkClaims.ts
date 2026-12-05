@@ -1,5 +1,5 @@
 import { extractClaims, type AdvisoryClaim, type VersionClaim } from '../claims/extract.js';
-import { cleanVersion, fetchPackage, type PackageInfo } from '../sources/registries.js';
+import { cleanVersion, fetchPackage, nodeSupport, type PackageInfo } from '../sources/registries.js';
 import { NotFound, errorMessage } from '../sources/http.js';
 import type { Context } from '../types.js';
 import { checkAdvisory, type AdvisoryCheck } from './checkAdvisory.js';
@@ -95,8 +95,15 @@ function judgeAdvisory(claim: AdvisoryClaim, check: AdvisoryCheck): CheckedClaim
   return results;
 }
 
-function judgeVersion(claim: VersionClaim, pkg: PackageInfo | 'missing' | { error: string }): CheckedClaim {
-  const label = `${claim.ecosystem} ${claim.name} ${claim.version}${claim.line ? '.x' : ''} exists`;
+/** Node.js: warn when a version that exists is on a release line past end of life. */
+function eolNote(pkg: PackageInfo, version: string, now: Date): string {
+  const s = nodeSupport(pkg.schedule, version, now);
+  return s?.status === 'end-of-life' ? ` Note: Node.js ${s.line} reached end of life on ${s.end} and gets no security fixes.` : '';
+}
+
+function judgeVersion(claim: VersionClaim, pkg: PackageInfo | 'missing' | { error: string }, now: Date): CheckedClaim {
+  const what = claim.ecosystem === 'node' ? 'Node.js' : `${claim.ecosystem} ${claim.name}`;
+  const label = `${what} ${claim.version}${claim.line ? '.x' : ''} exists`;
   if (pkg === 'missing') {
     return { claim: label, status: 'not_found', detail: `No package "${claim.name}" on ${claim.ecosystem}.`, sentence: claim.sentence, sources: [] };
   }
@@ -111,9 +118,10 @@ function judgeVersion(claim: VersionClaim, pkg: PackageInfo | 'missing' | { erro
     claim: label,
     status: match ? 'verified' : 'not_found',
     detail: match
-      ? claim.line
+      ? (claim.line
         ? `Release line exists; first release ${match.version} on ${match.date?.slice(0, 10) ?? 'unknown date'}.`
-        : `Released ${match.date?.slice(0, 10) ?? 'on an unknown date'}${match.prerelease ? ' (pre-release)' : ''}.`
+        : `Released ${match.date?.slice(0, 10) ?? 'on an unknown date'}${match.prerelease ? ' (pre-release)' : ''}.`) +
+        eolNote(pkg, v, now)
       : `No such version on ${claim.ecosystem}. Latest is ${pkg.latest ?? 'unknown'}.`,
     sentence: claim.sentence,
     sources: [pkg.url],
@@ -155,7 +163,7 @@ export async function checkClaims(ctx: Context, text: string): Promise<CheckClai
       if (r) checked.push(...judgeAdvisory(c, r));
     } else {
       const p = packages.get(`${c.ecosystem}\u0000${c.name}`);
-      if (p) checked.push(judgeVersion(c, p));
+      if (p) checked.push(judgeVersion(c, p, ctx.now?.() ?? new Date()));
     }
   }
   // An ID mentioned in several sentences only needs its "exists" line once.

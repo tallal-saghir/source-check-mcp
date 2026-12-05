@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 (2026-12-05)
+- Node.js runtime support: `package_versions` with `ecosystem: "node"` checks real Node.js releases (nodejs.org) and reports LTS names, security releases and each release line's support status and end-of-life date (nodejs/Release schedule).
+- `check_claims` recognises Node.js versions in prose and flags versions on end-of-life lines.
+- `is_version_affected` explains that OSV has no Node.js runtime data instead of returning an empty "not affected" answer.
+
 ## 0.3.0 (2026-12-04)
 - New `check_claims`: fact-checks a whole draft (advisory IDs, stated severities, stated fixed versions, package versions).
 - GitHub rate limits are reported as such, with a hint to set `GITHUB_TOKEN`.

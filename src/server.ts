@@ -7,7 +7,7 @@ import { formatPackageVersions, packageVersions } from './tools/packageVersions.
 import { formatVersionAffected, versionAffected } from './tools/versionAffected.js';
 import type { Context } from './types.js';
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 const sourceSchema = z.object({
   source: z.enum(['osv', 'github', 'nvd']),
@@ -64,12 +64,20 @@ export function createServer(ctx: Context = defaultContext()): McpServer {
     },
   );
 
-  const ecosystem = z.enum(ECOSYSTEMS).describe('Package registry: packagist (PHP/Composer), npm (JavaScript) or pypi (Python)');
+  const ecosystem = z.enum(ECOSYSTEMS).describe('Package registry: packagist (PHP/Composer), npm (JavaScript), pypi (Python), or node for the Node.js runtime itself (name: "node")');
   const release = z.object({
     version: z.string(),
     date: z.string().optional(),
     prerelease: z.boolean(),
     yanked: z.boolean().optional(),
+    lts: z.string().optional(),
+    security: z.boolean().optional(),
+  });
+  const support = z.object({
+    line: z.string(),
+    status: z.enum(['current', 'active LTS', 'maintenance', 'end-of-life']),
+    end: z.string(),
+    codename: z.string().optional(),
   });
 
   server.registerTool(
@@ -79,6 +87,7 @@ export function createServer(ctx: Context = defaultContext()): McpServer {
       description:
         'Get real release versions and dates for a package from Packagist, npm or PyPI. ' +
         'Pass "version" to check that an exact version exists (and when it was released), or "prefix" (e.g. "13." or "16.5") to list one release line. ' +
+        'For ecosystem "node" (the Node.js runtime) it also gives LTS names, security releases and which release lines are supported or end of life. ' +
         'Use it before writing a version number, "latest version" or release date into text.',
       inputSchema: z.object({
         ecosystem,
@@ -100,8 +109,18 @@ export function createServer(ctx: Context = defaultContext()): McpServer {
         recent: z.array(release).optional(),
         recentIncludesPrereleases: z.boolean().optional(),
         requested: z
-          .object({ version: z.string(), exists: z.boolean(), date: z.string().optional(), prerelease: z.boolean().optional(), yanked: z.boolean().optional() })
+          .object({
+            version: z.string(),
+            exists: z.boolean(),
+            date: z.string().optional(),
+            prerelease: z.boolean().optional(),
+            yanked: z.boolean().optional(),
+            lts: z.string().optional(),
+            security: z.boolean().optional(),
+            support: support.optional(),
+          })
           .optional(),
+        supportLines: z.array(support).optional(),
         error: z.string().optional(),
       }),
       annotations: { readOnlyHint: true, openWorldHint: true },
@@ -160,7 +179,7 @@ export function createServer(ctx: Context = defaultContext()): McpServer {
       title: 'Fact-check a draft',
       description:
         'Paste a draft (blog post, release notes, audit report, PR description). Finds every CVE/GHSA ID and every version number of a known package ' +
-        '(Laravel, Next.js, React, Vue, FastAPI, Django and others, or explicit forms like vendor/name 1.2.3, name@1.2.3, name==1.2.3) and checks each one: ' +
+        '(Laravel, Next.js, React, Vue, Node.js, FastAPI, Django and others, or explicit forms like vendor/name 1.2.3, name@1.2.3, name==1.2.3) and checks each one: ' +
         'does the advisory exist, is the stated severity right, are the stated "fixed in" versions right, does the version exist. ' +
         'Problems are listed first. Run it before publishing anything an AI helped write.',
       inputSchema: z.object({ text: z.string().min(1).max(100_000).describe('The draft text to check') }),

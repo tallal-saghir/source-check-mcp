@@ -1,11 +1,12 @@
 import type { Context } from '../types.js';
 import { getJson } from './http.js';
 
-export const ECOSYSTEMS = ['packagist', 'npm', 'pypi'] as const;
+/** "node" is the Node.js runtime itself (nodejs.org), not an npm package. */
+export const ECOSYSTEMS = ['packagist', 'npm', 'pypi', 'node'] as const;
 export type Ecosystem = (typeof ECOSYSTEMS)[number];
 
-/** Ecosystem names as OSV spells them. */
-export const OSV_ECOSYSTEM: Record<Ecosystem, string> = { packagist: 'Packagist', npm: 'npm', pypi: 'PyPI' };
+/** Ecosystem names as OSV spells them. OSV has no Node.js runtime ecosystem. */
+export const OSV_ECOSYSTEM: Partial<Record<Ecosystem, string>> = { packagist: 'Packagist', npm: 'npm', pypi: 'PyPI' };
 
 export interface Release {
   version: string;
@@ -14,6 +15,20 @@ export interface Release {
   prerelease: boolean;
   /** PyPI only: every file of the release was yanked */
   yanked?: boolean;
+  /** Node.js only: LTS codename, if this release is on an LTS line */
+  lts?: string;
+  /** Node.js only: the release was a security release */
+  security?: boolean;
+}
+
+/** Node.js only: support dates of one release line, from the nodejs/Release schedule */
+export interface SupportLine {
+  line: string;
+  start: string;
+  lts?: string;
+  maintenance?: string;
+  end: string;
+  codename?: string;
 }
 
 export interface PackageInfo {
@@ -23,6 +38,8 @@ export interface PackageInfo {
   /** What the registry itself calls the latest release */
   latest?: string;
   releases: Release[];
+  /** Node.js only: support schedule per major line, keyed like "v22" */
+  schedule?: Record<string, SupportLine>;
 }
 
 /** Strip a leading "v" (Packagist tags are often "v13.45.0"). */
@@ -35,6 +52,8 @@ const PRERELEASE: Record<Ecosystem, RegExp> = {
   npm: /-/,
   // PEP 440 pre and dev releases
   pypi: /(a|b|rc|c|\.dev|dev)\d*$/i,
+  // nightly, rc and alpha builds have a hyphen
+  node: /-/,
 };
 const isPrerelease = (eco: Ecosystem, v: string) => PRERELEASE[eco].test(cleanVersion(v));
 
@@ -113,6 +132,52 @@ async function pypi(ctx: Context, name: string): Promise<PackageInfo> {
   return { ecosystem: 'pypi', name: data.info.name, url: `https://pypi.org/project/${data.info.name}/`, latest: data.info.version, releases };
 }
 
+// ---------- Node.js runtime ----------
+
+const NODE_SCHEDULE_URL = 'https://raw.githubusercontent.com/nodejs/Release/main/schedule.json';
+
+async function node(ctx: Context): Promise<PackageInfo> {
+  const [dist, schedule] = await Promise.all([
+    getJson<{ version: string; date: string; lts: string | false; security: boolean }[]>(ctx.fetch, 'https://nodejs.org/dist/index.json'),
+    // The schedule only adds end-of-life dates; versions are still checked without it.
+    getJson<Record<string, Omit<SupportLine, 'line'>>>(ctx.fetch, NODE_SCHEDULE_URL).catch(() => undefined),
+  ]);
+  const releases = dist.map((r) => {
+    const version = cleanVersion(r.version);
+    return {
+      version,
+      date: new Date(r.date).toISOString(),
+      prerelease: isPrerelease('node', version),
+      ...(r.lts ? { lts: r.lts } : {}),
+      ...(r.security ? { security: true } : {}),
+    };
+  });
+  const latest = releases.filter((r) => !r.prerelease).sort(byDateDesc)[0]?.version;
+  return {
+    ecosystem: 'node',
+    name: 'node',
+    url: 'https://nodejs.org/en/about/previous-releases',
+    latest,
+    releases,
+    schedule: schedule && Object.fromEntries(Object.entries(schedule).map(([line, s]) => [line, { line, ...s }])),
+  };
+}
+
+/** Support status of the release line a Node.js version belongs to, on a given date. */
+export function nodeSupport(
+  schedule: Record<string, SupportLine> | undefined,
+  version: string,
+  at: Date,
+): { line: string; status: 'current' | 'active LTS' | 'maintenance' | 'end-of-life'; end: string; codename?: string } | undefined {
+  const line = `v${cleanVersion(version).split('.')[0]}`;
+  const s = schedule?.[line];
+  if (!s) return undefined;
+  const day = at.toISOString().slice(0, 10);
+  const status =
+    day >= s.end ? 'end-of-life' : s.maintenance && day >= s.maintenance ? 'maintenance' : s.lts && day >= s.lts ? 'active LTS' : 'current';
+  return { line, status, end: s.end, codename: s.codename };
+}
+
 export function byDateDesc(a: Release, b: Release): number {
   return (b.date ?? '').localeCompare(a.date ?? '');
 }
@@ -121,5 +186,6 @@ export async function fetchPackage(ctx: Context, ecosystem: Ecosystem, name: str
   const n = name.trim();
   if (ecosystem === 'packagist') return packagist(ctx, n);
   if (ecosystem === 'npm') return npm(ctx, n);
+  if (ecosystem === 'node') return node(ctx);
   return pypi(ctx, n);
 }

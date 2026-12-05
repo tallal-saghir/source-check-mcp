@@ -50,13 +50,23 @@ export async function versionAffected(
     throw new Error(`"${input.advisory}" is not a CVE ID (CVE-YYYY-NNNN) or GitHub advisory ID (GHSA-xxxx-xxxx-xxxx).`);
   }
 
+  const osvEcosystem = OSV_ECOSYSTEM[input.ecosystem];
+  if (!osvEcosystem) {
+    return {
+      ...base,
+      ok: false,
+      advisories: [],
+      error: `OSV.dev has no "${input.ecosystem}" ecosystem. For the Node.js runtime, check https://nodejs.org/en/blog/vulnerability and use package_versions to see whether a version is a security release or end of life.`,
+    };
+  }
+
   try {
     const vulns: OsvQueryVuln[] = [];
     let pageToken: string | undefined;
     do {
       const body = {
         version,
-        package: { name: input.name, ecosystem: OSV_ECOSYSTEM[input.ecosystem] },
+        package: { name: input.name, ecosystem: osvEcosystem },
         ...(pageToken ? { page_token: pageToken } : {}),
       };
       const res = await ctx.fetch('https://api.osv.dev/v1/query', {
@@ -95,6 +105,7 @@ export async function versionAffected(
 
 export function formatVersionAffected(r: VersionAffectedResult): string {
   const head = `${r.ecosystem} ${r.name} ${r.version} (OSV.dev, checked ${r.checkedAt})`;
+  if (!r.ok && !OSV_ECOSYSTEM[r.ecosystem]) return `${head}\n${r.error}`;
   if (!r.ok) return `${head}\nOSV could not be reached (${r.error}). Nothing verified.`;
   const lines = [head];
   if (r.advisory) {

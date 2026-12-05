@@ -48,7 +48,7 @@ until a source has it.
 | Tool | What it checks | Sources |
 |---|---|---|
 | `check_advisory(id)` | Does this CVE / GHSA exist? Severity, publish date, affected and fixed versions, disagreements between sources | OSV.dev, GitHub Advisory Database, NVD |
-| `package_versions(ecosystem, name, version?, prefix?)` | Real release versions and dates. Does version X exist? What is the latest stable release? What shipped on the 12.x line? | Packagist, npm, PyPI |
+| `package_versions(ecosystem, name, version?, prefix?)` | Real release versions and dates. Does version X exist? What is the latest stable release? What shipped on the 12.x line? For `ecosystem: "node"` (the Node.js runtime): LTS names, security releases, and which release lines are supported or end of life | Packagist, npm, PyPI, nodejs.org + nodejs/Release schedule |
 | `is_version_affected(ecosystem, name, version, advisory?)` | Which known advisories affect this exact version, and which versions fix them. Optional yes/no for one CVE or GHSA | OSV.dev |
 | `check_claims(text)` | Fact-checks a whole draft: every CVE/GHSA ID, the severity and "fixed in" versions written next to it, and every version number of a known package. Problems first | All of the above |
 
@@ -56,7 +56,7 @@ until a source has it.
 
 Every tool separates "the registry says no" from "the registry could not be reached", and never turns a failed lookup into an answer.
 
-`check_claims` reads versions in two ways: explicit forms anywhere (`laravel/framework 12.75.0`, `next@16.5.0`, `fastapi==0.165.1`), and product names in a sentence that names exactly one product (Laravel, Livewire, Symfony, Next.js, React, Vue, Nuxt, Express, TypeScript, FastAPI, Django, Flask, OpenCV). Severity and "fixed in" versions are only read from a sentence that names exactly one advisory, so it does not guess which claim belongs to which ID.
+`check_claims` reads versions in two ways: explicit forms anywhere (`laravel/framework 12.75.0`, `next@16.5.0`, `fastapi==0.165.1`), and product names in a sentence that names exactly one product (Laravel, Livewire, Symfony, Next.js, React, Vue, Nuxt, Express, TypeScript, Node.js, FastAPI, Django, Flask, OpenCV). A Node.js version on an end-of-life line is verified as real but flagged, e.g. "Node.js v20 reached end of life on 2026-04-30". Severity and "fixed in" versions are only read from a sentence that names exactly one advisory, so it does not guess which claim belongs to which ID.
 
 Tested on a real post: [this article](https://tallalsaghir.com/nextjs-laravel-security-december-2026/) gives 11 checkable claims (three CVEs with severities and fixed versions, plus Laravel and Next.js versions), and all 11 come back verified.
 

@@ -11,6 +11,8 @@ export const PACKAGE_ALIASES: { pattern: RegExp; ecosystem: Ecosystem; name: str
   { pattern: /\bnuxt\b/i, ecosystem: 'npm', name: 'nuxt' },
   { pattern: /\bexpress(?:\.js)?\b/i, ecosystem: 'npm', name: 'express' },
   { pattern: /\btypescript\b/i, ecosystem: 'npm', name: 'typescript' },
+  // The runtime, not the npm package called "node". "Node 22.23.5", "Node.js 26.14.0", "Node v24.23.0"
+  { pattern: /\bnode(?:\.?js)?\b(?![-_/])/i, ecosystem: 'node', name: 'node' },
   { pattern: /\bfastapi\b/i, ecosystem: 'pypi', name: 'fastapi' },
   { pattern: /\bdjango\b/i, ecosystem: 'pypi', name: 'django' },
   { pattern: /\bflask\b/i, ecosystem: 'pypi', name: 'flask' },
