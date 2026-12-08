@@ -8,7 +8,7 @@ It also checks version numbers against the package registries themselves (Packag
 
 ![check_claims catching a wrong severity, a wrong fixed version, an unknown CVE and a version that does not exist](docs/check-claims-demo.gif)
 
-> Status: v0.3, early but working. Four read-only tools, no API keys needed.
+> Status: v0.4, early but working. Four read-only tools, no API keys needed. Now also checks Node.js runtime versions and end-of-life lines.
 
 ## Why I built it
 
