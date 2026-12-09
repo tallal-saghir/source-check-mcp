@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Requires Node.js 22 or newer; Node 20 reached end of life on 2026-04-30. CI now tests Node 22, 24 and 26.
+
 ## 0.4.0 (2026-12-05)
 - Node.js runtime support: `package_versions` with `ecosystem: "node"` checks real Node.js releases (nodejs.org) and reports LTS names, security releases and each release line's support status and end-of-life date (nodejs/Release schedule).
 - `check_claims` recognises Node.js versions in prose and flags versions on end-of-life lines.

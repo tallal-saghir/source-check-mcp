@@ -81,7 +81,7 @@ Note: npm only publishes release dates in a package's full metadata document, wh
 
 ## Install
 
-Requires Node.js 20 or newer. Not on npm yet, so build from source:
+Requires Node.js 22 or newer (Node 20 reached end of life in April 2026). Not on npm yet, so build from source:
 
 ```bash
 git clone https://github.com/tallal-saghir/source-check-mcp.git
