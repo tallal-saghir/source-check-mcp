@@ -21,11 +21,11 @@
   "license": "MIT",
   "description": "MCP server that checks CVE IDs, severities and package versions against primary sources before an AI agent writes them down.",
   "dependencies": {
-    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/server": "^2.5.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "^2.4.0",
+    "@modelcontextprotocol/client": "^2.5.0",
     "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
     "vitest": "^4.1.12"

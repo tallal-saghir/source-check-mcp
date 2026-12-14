@@ -119,7 +119,7 @@ npm run build
 npx @modelcontextprotocol/inspector node dist/index.js   # try it by hand
 ```
 
-Tests cover the cases that matter: all sources agree, one source lags behind the others, no source has the ID, a version that does not exist, a patched version, OSV pagination, rate limits, a source that is down, and a deliberately wrong draft.
+Tests cover the cases that matter: all sources agree, one source lags behind the others, no source has the ID, a version that does not exist, a patched version, OSV pagination, rate limits, a source that is down, and a deliberately wrong draft. A schema test also connects a real MCP client and checks every tool result against the `outputSchema` the server advertises.
 
 ## License
 

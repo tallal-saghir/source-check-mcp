@@ -2,6 +2,8 @@
 
 ## Unreleased
 - Requires Node.js 22 or newer; Node 20 reached end of life on 2026-04-30. CI now tests Node 22, 24 and 26.
+- MCP SDK 2.5.0 (`@modelcontextprotocol/server` and `client`).
+- New test: a real MCP client reads each tool's `outputSchema` from `tools/list`, rebuilds it from the JSON Schema and checks every tool result against it, including not-found results.
 
 ## 0.4.0 (2026-12-05)
 - Node.js runtime support: `package_versions` with `ecosystem: "node"` checks real Node.js releases (nodejs.org) and reports LTS names, security releases and each release line's support status and end-of-life date (nodejs/Release schedule).
