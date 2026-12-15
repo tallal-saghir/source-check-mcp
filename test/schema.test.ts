@@ -80,3 +80,25 @@ describe('tool output schemas', () => {
     expect(schema.safeParse({ query: 'CVE-2026-142644', verdict: 'maybe' }).success).toBe(false);
   });
 });
+
+describe('ecosystem aliases', () => {
+  it('advertises the aliases in the input schema', async () => {
+    const { tools } = await client.listTools();
+    const input = tools.find((t) => t.name === 'package_versions')!.inputSchema as unknown as { properties: { ecosystem: { enum: string[] } } };
+    expect(input.properties.ecosystem.enum).toEqual(expect.arrayContaining(['packagist', 'composer', 'pip', 'PyPI', 'nodejs']));
+  });
+
+  it.each([
+    ['composer', 'packagist'],
+    ['Packagist', 'packagist'],
+  ])('package_versions maps "%s" to %s', async (alias, canonical) => {
+    const result = await client.callTool({ name: 'package_versions', arguments: { ecosystem: alias, name: 'laravel/framework', limit: 1 } });
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toMatchObject({ ecosystem: canonical, found: true });
+  });
+
+  it('still rejects an unknown ecosystem', async () => {
+    const result = await client.callTool({ name: 'package_versions', arguments: { ecosystem: 'maven', name: 'x' } });
+    expect(result.isError).toBe(true);
+  });
+});

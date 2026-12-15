@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
-import { ECOSYSTEMS } from './sources/registries.js';
+import { ECOSYSTEM_INPUTS, ECOSYSTEMS, toEcosystem } from './sources/registries.js';
 import { checkAdvisory, formatAdvisoryCheck } from './tools/checkAdvisory.js';
 import { checkClaims, formatCheckClaims } from './tools/checkClaims.js';
 import { formatPackageVersions, packageVersions } from './tools/packageVersions.js';
@@ -64,7 +64,10 @@ export function createServer(ctx: Context = defaultContext()): McpServer {
     },
   );
 
-  const ecosystem = z.enum(ECOSYSTEMS).describe('Package registry: packagist (PHP/Composer), npm (JavaScript), pypi (Python), or node for the Node.js runtime itself (name: "node")');
+  const ecosystem = z
+    .enum(ECOSYSTEM_INPUTS)
+    .transform(toEcosystem)
+    .describe('Package registry: packagist (PHP/Composer), npm (JavaScript), pypi (Python), or node for the Node.js runtime itself (name: "node"). Also accepts composer, pip, nodejs and the OSV spellings Packagist and PyPI');
   const release = z.object({
     version: z.string(),
     date: z.string().optional(),

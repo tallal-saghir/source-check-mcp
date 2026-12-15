@@ -5,6 +5,25 @@ import { getJson } from './http.js';
 export const ECOSYSTEMS = ['packagist', 'npm', 'pypi', 'node'] as const;
 export type Ecosystem = (typeof ECOSYSTEMS)[number];
 
+/**
+ * Other names agents use for the same registries: the package manager's name, and the
+ * spellings OSV and GitHub advisories use ("Packagist", "PyPI"). Accepted as input and
+ * mapped to the canonical name, so a plausible guess doesn't fail validation.
+ */
+export const ECOSYSTEM_ALIASES = {
+  composer: 'packagist',
+  Packagist: 'packagist',
+  pip: 'pypi',
+  PyPI: 'pypi',
+  nodejs: 'node',
+} as const satisfies Record<string, Ecosystem>;
+
+/** Every ecosystem name accepted as input: the canonical names plus the aliases. */
+export const ECOSYSTEM_INPUTS = [...ECOSYSTEMS, ...(Object.keys(ECOSYSTEM_ALIASES) as (keyof typeof ECOSYSTEM_ALIASES)[])] as const;
+
+export const toEcosystem = (name: (typeof ECOSYSTEM_INPUTS)[number]): Ecosystem =>
+  name in ECOSYSTEM_ALIASES ? ECOSYSTEM_ALIASES[name as keyof typeof ECOSYSTEM_ALIASES] : (name as Ecosystem);
+
 /** Ecosystem names as OSV spells them. OSV has no Node.js runtime ecosystem. */
 export const OSV_ECOSYSTEM: Partial<Record<Ecosystem, string>> = { packagist: 'Packagist', npm: 'npm', pypi: 'PyPI' };
 

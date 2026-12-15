@@ -52,6 +52,8 @@ until a source has it.
 | `is_version_affected(ecosystem, name, version, advisory?)` | Which known advisories affect this exact version, and which versions fix them. Optional yes/no for one CVE or GHSA | OSV.dev |
 | `check_claims(text)` | Fact-checks a whole draft: every CVE/GHSA ID, the severity and "fixed in" versions written next to it, and every version number of a known package. Problems first | All of the above |
 
+`ecosystem` also accepts `composer`, `pip`, `nodejs`, `Packagist` and `PyPI`.
+
 `check_advisory` verdicts: `confirmed` (at least one source has it), `not_found` (every source answered and none has it), `unknown` (nothing confirmed it and at least one source could not be reached).
 
 Every tool separates "the registry says no" from "the registry could not be reached", and never turns a failed lookup into an answer.
