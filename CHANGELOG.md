@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Ecosystem names are matched case-insensitively and ignore surrounding spaces, so `NPM`, ` Composer ` and `Node.js` resolve; unknown names still fail validation with the list of accepted names.
 - `package_versions` and `is_version_affected` accept common ecosystem aliases: `composer`, `pip`, `nodejs`, and the OSV/GitHub spellings `Packagist` and `PyPI`. They map to the canonical names, so an agent's plausible guess no longer fails input validation.
 - Requires Node.js 22 or newer; Node 20 reached end of life on 2026-04-30. CI now tests Node 22, 24 and 26.
 - MCP SDK 2.5.0 (`@modelcontextprotocol/server` and `client`).

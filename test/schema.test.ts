@@ -3,6 +3,7 @@ import { createMcpHandler } from '@modelcontextprotocol/server';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as z from 'zod/v4';
 import { createServer } from '../src/server.js';
+import { normalizeEcosystemInput } from '../src/sources/registries.js';
 import { ctxWith, fixtureFetch, laravelCveRoutes, route } from './helpers.js';
 
 // Checks every tool result against the outputSchema the server advertises in tools/list,
@@ -91,10 +92,28 @@ describe('ecosystem aliases', () => {
   it.each([
     ['composer', 'packagist'],
     ['Packagist', 'packagist'],
+    ['COMPOSER', 'packagist'],
+    [' packagist ', 'packagist'],
   ])('package_versions maps "%s" to %s', async (alias, canonical) => {
     const result = await client.callTool({ name: 'package_versions', arguments: { ecosystem: alias, name: 'laravel/framework', limit: 1 } });
     expect(result.isError).toBeFalsy();
     expect(result.structuredContent).toMatchObject({ ecosystem: canonical, found: true });
+  });
+
+  it.each([
+    ['NPM', 'npm'],
+    ['Composer', 'composer'],
+    [' PyPI ', 'PyPI'],
+    ['pip', 'pip'],
+    ['Node.js', 'nodejs'],
+    ['NODE', 'node'],
+  ])('normalizes "%s" to the accepted name %s', (input, expected) => {
+    expect(normalizeEcosystemInput(input)).toBe(expected);
+  });
+
+  it('leaves unknown names unchanged so validation reports them', () => {
+    expect(normalizeEcosystemInput('maven')).toBe('maven');
+    expect(normalizeEcosystemInput(42)).toBe(42);
   });
 
   it('still rejects an unknown ecosystem', async () => {

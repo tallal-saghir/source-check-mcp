@@ -24,6 +24,20 @@ export const ECOSYSTEM_INPUTS = [...ECOSYSTEMS, ...(Object.keys(ECOSYSTEM_ALIASE
 export const toEcosystem = (name: (typeof ECOSYSTEM_INPUTS)[number]): Ecosystem =>
   name in ECOSYSTEM_ALIASES ? ECOSYSTEM_ALIASES[name as keyof typeof ECOSYSTEM_ALIASES] : (name as Ecosystem);
 
+/** Lower-cased input name -> its exact spelling in ECOSYSTEM_INPUTS. */
+const INPUT_BY_LOWERCASE = new Map<string, string>(ECOSYSTEM_INPUTS.map((name) => [name.toLowerCase(), name]));
+
+/**
+ * Case- and whitespace-insensitive match against the accepted names, so "NPM", " Composer " and
+ * "Node.js" resolve instead of failing validation. Unknown values pass through unchanged and are
+ * rejected by the enum with the list of accepted names.
+ */
+export const normalizeEcosystemInput = (value: unknown): unknown => {
+  if (typeof value !== 'string') return value;
+  const key = value.trim().toLowerCase();
+  return INPUT_BY_LOWERCASE.get(key === 'node.js' ? 'nodejs' : key) ?? value;
+};
+
 /** Ecosystem names as OSV spells them. OSV has no Node.js runtime ecosystem. */
 export const OSV_ECOSYSTEM: Partial<Record<Ecosystem, string>> = { packagist: 'Packagist', npm: 'npm', pypi: 'PyPI' };
 
