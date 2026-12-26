@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- New tests with recorded data for CVE-2026-143945 (Node.js 26 `JSON.parse()`): the CVE ID and its GHSA alias resolve to the same record, and a wrong "fixed in" version is reported as a mismatch.
 - Ecosystem names are matched case-insensitively and ignore surrounding spaces, so `NPM`, ` Composer ` and `Node.js` resolve; unknown names still fail validation with the list of accepted names.
 - `package_versions` and `is_version_affected` accept common ecosystem aliases: `composer`, `pip`, `nodejs`, and the OSV/GitHub spellings `Packagist` and `PyPI`. They map to the canonical names, so an agent's plausible guess no longer fails input validation.
 - Requires Node.js 22 or newer; Node 20 reached end of life on 2026-04-30. CI now tests Node 22, 24 and 26.
