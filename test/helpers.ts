@@ -46,3 +46,12 @@ export const nodeCveRoutes = [
   route('api.github.com/advisories/GHSA-x786-6gw9-p85p', 'ghsa-GHSA-x786-6gw9-p85p.json'),
   route('services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-143945', 'nvd-CVE-2026-143945.json'),
 ];
+
+/** Recorded responses for CVE-2026-161164 (node-forge base64 decoding) as of 2026-12-29, NVD status "Awaiting Analysis". */
+export const forgeCveRoutes = [
+  route('api.osv.dev/v1/vulns/CVE-2026-161164', 'osv-CVE-2026-161164.json'),
+  route('api.osv.dev/v1/vulns/GHSA-q5xr-2c22-5qfr', 'osv-GHSA-q5xr-2c22-5qfr.json'),
+  route('api.github.com/advisories?cve_id=CVE-2026-161164', 'ghsa-cve-CVE-2026-161164.json'),
+  route('api.github.com/advisories/GHSA-q5xr-2c22-5qfr', 'ghsa-GHSA-q5xr-2c22-5qfr.json'),
+  route('services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-161164', 'nvd-CVE-2026-161164.json'),
+];
