@@ -7,7 +7,7 @@ import { formatPackageVersions, packageVersions } from './tools/packageVersions.
 import { formatVersionAffected, versionAffected } from './tools/versionAffected.js';
 import type { Context } from './types.js';
 
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 
 const sourceSchema = z.object({
   source: z.enum(['osv', 'github', 'nvd']),
