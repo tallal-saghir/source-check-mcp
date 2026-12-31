@@ -47,10 +47,10 @@ until a source has it.
 
 | Tool | What it checks | Sources |
 |---|---|---|
-| `check_advisory(id)` | Does this CVE / GHSA exist? Severity, publish date, affected and fixed versions, disagreements between sources | OSV.dev, GitHub Advisory Database, NVD |
+| `check_advisory(id)` | Does this CVE / GHSA / MAL (malicious package) ID exist? Severity, publish date, affected and fixed versions, disagreements between sources | OSV.dev, GitHub Advisory Database, NVD |
 | `package_versions(ecosystem, name, version?, prefix?)` | Real release versions and dates. Does version X exist? What is the latest stable release? What shipped on the 12.x line? For `ecosystem: "node"` (the Node.js runtime): LTS names, security releases, and which release lines are supported or end of life | Packagist, npm, PyPI, nodejs.org + nodejs/Release schedule |
-| `is_version_affected(ecosystem, name, version, advisory?)` | Which known advisories affect this exact version, and which versions fix them. Optional yes/no for one CVE or GHSA | OSV.dev |
-| `check_claims(text)` | Fact-checks a whole draft: every CVE/GHSA ID, the severity and "fixed in" versions written next to it, and every version number of a known package. Problems first | All of the above |
+| `is_version_affected(ecosystem, name, version, advisory?)` | Which known advisories affect this exact version, and which versions fix them. Optional yes/no for one CVE, GHSA or MAL ID | OSV.dev |
+| `check_claims(text)` | Fact-checks a whole draft: every CVE/GHSA/MAL ID, the severity and "fixed in" versions written next to it, and every version number of a known package. Problems first | All of the above |
 
 `ecosystem` also accepts `composer`, `pip`, `nodejs`, `Packagist` and `PyPI`, and names are case-insensitive (`NPM`, `Node.js` and ` Composer ` all work).
 

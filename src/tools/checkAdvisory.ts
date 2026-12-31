@@ -17,12 +17,14 @@ export interface AdvisoryCheck {
 
 const CVE_RE = /^CVE-\d{4}-\d{4,}$/;
 const GHSA_RE = /^GHSA(-[23456789cfghjmpqrvwx]{4}){3}$/;
+/** OSV's malicious-package records. They exist only in OSV: GitHub and NVD do not know these IDs. */
+const MAL_RE = /^MAL-\d{4}-\d+$/;
 
 /** Normalise user input to a canonical advisory ID, or return null if it is not one. */
 export function normaliseId(raw: string): string | null {
   const s = raw.trim();
   const upper = s.toUpperCase();
-  if (CVE_RE.test(upper)) return upper;
+  if (CVE_RE.test(upper) || MAL_RE.test(upper)) return upper;
   const ghsa = `GHSA${s.slice(4).toLowerCase()}`;
   if (upper.startsWith('GHSA-') && GHSA_RE.test(ghsa)) return ghsa;
   return null;
@@ -59,21 +61,24 @@ function findDisagreements(found: SourceResult[]): string[] {
   return out;
 }
 
-export async function checkAdvisory(ctx: Context, rawId: string): Promise<AdvisoryCheck> {
-  const id = normaliseId(rawId);
-  const checkedAt = (ctx.now?.() ?? new Date()).toISOString();
-  if (!id) {
-    throw new Error(`"${rawId}" is not a CVE ID (CVE-YYYY-NNNN) or GitHub advisory ID (GHSA-xxxx-xxxx-xxxx).`);
-  }
-
+async function lookupAll(ctx: Context, id: string): Promise<SourceResult[]> {
   const [osv, github] = await Promise.all([lookupOsv(ctx, id), lookupGithub(ctx, id)]);
   // NVD only knows CVE IDs: use the input, or a CVE alias from the other sources.
   const cveId = id.startsWith('CVE-') ? id : [...(osv.aliases ?? []), ...(github.aliases ?? [])].find((a) => a.startsWith('CVE-'));
   const nvd: SourceResult = cveId
     ? await lookupNvd(ctx, cveId)
     : { source: 'nvd', found: null, url: 'https://nvd.nist.gov/', error: 'No CVE alias known, so NVD was not queried.' };
+  return [osv, github, nvd];
+}
 
-  const sources = [osv, github, nvd];
+export async function checkAdvisory(ctx: Context, rawId: string): Promise<AdvisoryCheck> {
+  const id = normaliseId(rawId);
+  const checkedAt = (ctx.now?.() ?? new Date()).toISOString();
+  if (!id) {
+    throw new Error(`"${rawId}" is not a CVE ID (CVE-YYYY-NNNN), GitHub advisory ID (GHSA-xxxx-xxxx-xxxx) or OSV malicious-package ID (MAL-YYYY-NNNN).`);
+  }
+
+  const sources = id.startsWith('MAL-') ? [await lookupOsv(ctx, id)] : await lookupAll(ctx, id);
   const found = sources.filter((s) => s.found === true);
   const missing = sources.filter((s) => s.found === false);
   const unreachable = sources.filter((s) => s.found === null);
@@ -94,7 +99,7 @@ export async function checkAdvisory(ctx: Context, rawId: string): Promise<Adviso
   } else {
     verdict = 'not_found';
     notes.push(
-      `Not found in OSV, the GitHub Advisory Database or NVD as of ${checkedAt}. Treat it as unverified, not as proof that it is fake: very new records can take time to appear. Do not cite it until a source has it.`,
+      `Not found in ${id.startsWith('MAL-') ? 'OSV' : 'OSV, the GitHub Advisory Database or NVD'} as of ${checkedAt}. Treat it as unverified, not as proof that it is fake: very new records can take time to appear. Do not cite it until a source has it.`,
     );
   }
 

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- OSV malicious-package IDs (`MAL-2026-22463`) work in `check_advisory`, `is_version_affected` and `check_claims`. They exist only in OSV, so GitHub and NVD are not queried for them.
+- Advisories that list exact versions instead of ranges now show those versions.
 
 ## 0.5.0 (2026-12-30)
 - New tests with recorded data for the December 2026 node-forge advisories: CVE-2026-161164 is confirmed while NVD is still awaiting analysis, and 1.4.6 is reported as still affected by four other advisories that 1.5.0 fixes.

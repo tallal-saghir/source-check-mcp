@@ -178,7 +178,7 @@ const ICON: Record<ClaimStatus, string> = { verified: 'OK', not_found: 'NOT FOUN
 
 export function formatCheckClaims(r: CheckClaimsResult): string {
   if (!r.claims.length) {
-    return `No checkable claims found (CVE/GHSA IDs, or versions of known packages). Checked ${r.checkedAt}.`;
+    return `No checkable claims found (CVE/GHSA/MAL IDs, or versions of known packages). Checked ${r.checkedAt}.`;
   }
   const s = r.summary;
   const lines = [

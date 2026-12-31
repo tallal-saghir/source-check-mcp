@@ -41,11 +41,11 @@ export function createServer(ctx: Context = defaultContext()): McpServer {
     {
       title: 'Check a security advisory',
       description:
-        'Check whether a CVE or GitHub advisory (GHSA) ID exists, using OSV.dev, the GitHub Advisory Database and NVD. ' +
+        'Check whether a CVE, GitHub advisory (GHSA) or OSV malicious-package (MAL) ID exists, using OSV.dev, the GitHub Advisory Database and NVD (MAL IDs: OSV.dev only). ' +
         'Returns what each source says (severity, publish date, affected and fixed versions) with links, and flags disagreements. ' +
         'Use it before writing any CVE ID, severity or fixed version into text. A "not_found" verdict means unverified, not fake.',
       inputSchema: z.object({
-        id: z.string().describe('CVE ID (e.g. CVE-2021-44228) or GitHub advisory ID (e.g. GHSA-jfh8-c2jp-5v3q)'),
+        id: z.string().describe('CVE ID (e.g. CVE-2021-44228), GitHub advisory ID (e.g. GHSA-jfh8-c2jp-5v3q) or OSV malicious-package ID (e.g. MAL-2026-22463)'),
       }),
       outputSchema: z.object({
         query: z.string(),
@@ -140,13 +140,13 @@ export function createServer(ctx: Context = defaultContext()): McpServer {
       title: 'Check if a package version is affected',
       description:
         'List the known security advisories (from OSV.dev) that affect one exact version of a Packagist, npm or PyPI package, with fixed versions. ' +
-        'Pass "advisory" (CVE or GHSA ID) to get a yes/no for that one advisory. ' +
+        'Pass "advisory" (CVE, GHSA or MAL ID) to get a yes/no for that one advisory. ' +
         'Use it before claiming that a version is or is not vulnerable, or which version fixes an issue.',
       inputSchema: z.object({
         ecosystem,
         name: z.string().describe('Package name, e.g. laravel/framework'),
         version: z.string().describe('Exact version, e.g. 13.40.0'),
-        advisory: z.string().optional().describe('Optional CVE or GHSA ID to check specifically'),
+        advisory: z.string().optional().describe('Optional CVE, GHSA or MAL ID to check specifically'),
       }),
       outputSchema: z.object({
         ecosystem: z.enum(ECOSYSTEMS),
@@ -181,7 +181,7 @@ export function createServer(ctx: Context = defaultContext()): McpServer {
     {
       title: 'Fact-check a draft',
       description:
-        'Paste a draft (blog post, release notes, audit report, PR description). Finds every CVE/GHSA ID and every version number of a known package ' +
+        'Paste a draft (blog post, release notes, audit report, PR description). Finds every CVE/GHSA/MAL ID and every version number of a known package ' +
         '(Laravel, Next.js, React, Vue, Node.js, FastAPI, Django and others, or explicit forms like vendor/name 1.2.3, name@1.2.3, name==1.2.3) and checks each one: ' +
         'does the advisory exist, is the stated severity right, are the stated "fixed in" versions right, does the version exist. ' +
         'Problems are listed first. Run it before publishing anything an AI helped write.',

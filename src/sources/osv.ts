@@ -12,6 +12,7 @@ interface OsvRecord {
   affected?: {
     package?: { name: string; ecosystem: string };
     ranges?: { type: string; events: OsvEvent[] }[];
+    versions?: string[];
   }[];
 }
 
@@ -23,6 +24,10 @@ export function osvAffected(record: OsvRecord): AffectedRange[] {
   const out: AffectedRange[] = [];
   for (const a of record.affected ?? []) {
     if (!a.package) continue;
+    // Malicious-package records often list exact versions instead of ranges.
+    if (!a.ranges?.length && a.versions?.length) {
+      out.push({ package: a.package.name, ecosystem: a.package.ecosystem, range: a.versions.map((v) => `= ${v}`).join(' or '), fixed: [] });
+    }
     for (const r of a.ranges ?? []) {
       if (r.type === 'GIT') continue;
       const parts: string[] = [];

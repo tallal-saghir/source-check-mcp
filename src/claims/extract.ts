@@ -21,6 +21,7 @@ export const PACKAGE_ALIASES: { pattern: RegExp; ecosystem: Ecosystem; name: str
 
 export const CVE_PATTERN = /\bCVE-\d{4}-\d{4,}\b/gi;
 export const GHSA_PATTERN = /\bGHSA(?:-[23456789cfghjmpqrvwx]{4}){3}\b/gi;
+export const MAL_PATTERN = /\bMAL-\d{4}-\d+\b/gi;
 /** 2- or 3-part versions with optional pre-release tag. Not preceded by a digit, dot or dash (skips dates and IDs). */
 const VERSION_PATTERN = /(?<![\d.\-\w])v?(\d+\.\d+(?:\.\d+)?(?:-[0-9A-Za-z.]+)?)(?![\d.]*\d)(?!\.\d)/g;
 const SEVERITY_PATTERN = /\b(critical|high|medium|moderate|low)(?:[-\s]+severity)?\b/i;
@@ -77,6 +78,7 @@ export function extractClaims(text: string): Claim[] {
     const ids = [
       ...[...sentence.matchAll(CVE_PATTERN)].map((m) => m[0].toUpperCase()),
       ...[...sentence.matchAll(GHSA_PATTERN)].map((m) => `GHSA${m[0].slice(4).toLowerCase()}`),
+      ...[...sentence.matchAll(MAL_PATTERN)].map((m) => m[0].toUpperCase()),
     ];
     const uniqueIds = [...new Set(ids)];
 

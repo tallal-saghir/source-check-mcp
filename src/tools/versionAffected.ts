@@ -47,7 +47,7 @@ export async function versionAffected(
   const base = { ecosystem: input.ecosystem, name: input.name, version, checkedAt };
   const wanted = input.advisory ? normaliseId(input.advisory) : undefined;
   if (input.advisory && !wanted) {
-    throw new Error(`"${input.advisory}" is not a CVE ID (CVE-YYYY-NNNN) or GitHub advisory ID (GHSA-xxxx-xxxx-xxxx).`);
+    throw new Error(`"${input.advisory}" is not a CVE ID (CVE-YYYY-NNNN), GitHub advisory ID (GHSA-xxxx-xxxx-xxxx) or OSV malicious-package ID (MAL-YYYY-NNNN).`);
   }
 
   const osvEcosystem = OSV_ECOSYSTEM[input.ecosystem];
