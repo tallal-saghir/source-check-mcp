@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- `is_version_affected` also checks Packagist's advisory list for Composer packages and notes what OSV did not return. Example: on 2 January 2027 OSV returned nothing for Livewire 4.4.13, while Packagist listed the critical GHSA-cj62-77f8-5j8p. If Packagist cannot be reached, the answer says it is from OSV only.
+- The result now has `sources` (which databases answered) and `notes`.
 - OSV malicious-package IDs (`MAL-2026-22463`) work in `check_advisory`, `is_version_affected` and `check_claims`. They exist only in OSV, so GitHub and NVD are not queried for them.
 - Advisories that list exact versions instead of ranges now show those versions.
 

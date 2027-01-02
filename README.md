@@ -49,10 +49,12 @@ until a source has it.
 |---|---|---|
 | `check_advisory(id)` | Does this CVE / GHSA / MAL (malicious package) ID exist? Severity, publish date, affected and fixed versions, disagreements between sources | OSV.dev, GitHub Advisory Database, NVD |
 | `package_versions(ecosystem, name, version?, prefix?)` | Real release versions and dates. Does version X exist? What is the latest stable release? What shipped on the 12.x line? For `ecosystem: "node"` (the Node.js runtime): LTS names, security releases, and which release lines are supported or end of life | Packagist, npm, PyPI, nodejs.org + nodejs/Release schedule |
-| `is_version_affected(ecosystem, name, version, advisory?)` | Which known advisories affect this exact version, and which versions fix them. Optional yes/no for one CVE, GHSA or MAL ID | OSV.dev |
+| `is_version_affected(ecosystem, name, version, advisory?)` | Which known advisories affect this exact version, and which versions fix them. Optional yes/no for one CVE, GHSA or MAL ID | OSV.dev, plus Packagist for Composer packages |
 | `check_claims(text)` | Fact-checks a whole draft: every CVE/GHSA/MAL ID, the severity and "fixed in" versions written next to it, and every version number of a known package. Problems first | All of the above |
 
 `ecosystem` also accepts `composer`, `pip`, `nodejs`, `Packagist` and `PyPI`, and names are case-insensitive (`NPM`, `Node.js` and ` Composer ` all work).
+
+For Composer packages, `is_version_affected` also reads Packagist's advisory list, the data behind `composer audit`, and says which advisories OSV did not return. On 2 January 2027 that included the critical Livewire advisory GHSA-cj62-77f8-5j8p, published four days earlier.
 
 `check_advisory` verdicts: `confirmed` (at least one source has it), `not_found` (every source answered and none has it), `unknown` (nothing confirmed it and at least one source could not be reached).
 
@@ -71,7 +73,7 @@ Latest: 16.5.0. 4072 releases in total.
 Version 16.5.1: DOES NOT EXIST on the registry.
 
 > is_version_affected { ecosystem: "packagist", name: "laravel/framework", version: "12.70.0", advisory: "CVE-2026-142644" }
-packagist laravel/framework 12.70.0 (OSV.dev)
+packagist laravel/framework 12.70.0 (OSV + Packagist)
 CVE-2026-142644: AFFECTS this version.
 19 advisories affect this version:
 - GHSA-c25c-x5r7-2v5m / CVE-2026-142610 [high]: Laravel: Numeric validation can exhaust resources via extreme exponent input (fixed in 12.74.0, 13.44.1)

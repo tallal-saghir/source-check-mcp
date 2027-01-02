@@ -79,6 +79,7 @@ describe('is_version_affected', () => {
   const osv = [
     route('api.osv.dev/v1/query', 'osv-query-laravel-13.40.0.json', 200, '"version":"13.40.0"'),
     route('api.osv.dev/v1/query', 'osv-query-laravel-13.45.0.json', 200, '"version":"13.45.0"'),
+    route('packagist.org/api/security-advisories', 'packagist-advisories-none.json'),
   ];
 
   it('lists advisories affecting an old version, and answers for one CVE via its alias', async () => {

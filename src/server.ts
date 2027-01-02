@@ -139,7 +139,7 @@ export function createServer(ctx: Context = defaultContext()): McpServer {
     {
       title: 'Check if a package version is affected',
       description:
-        'List the known security advisories (from OSV.dev) that affect one exact version of a Packagist, npm or PyPI package, with fixed versions. ' +
+        'List the known security advisories (from OSV.dev, plus Packagist for Composer packages) that affect one exact version of a Packagist, npm or PyPI package, with fixed versions. ' +
         'Pass "advisory" (CVE, GHSA or MAL ID) to get a yes/no for that one advisory. ' +
         'Use it before claiming that a version is or is not vulnerable, or which version fixes an issue.',
       inputSchema: z.object({
@@ -167,6 +167,8 @@ export function createServer(ctx: Context = defaultContext()): McpServer {
         ),
         advisory: z.object({ id: z.string(), affected: z.boolean() }).optional(),
         error: z.string().optional(),
+        sources: z.array(z.string()),
+        notes: z.array(z.string()),
       }),
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
